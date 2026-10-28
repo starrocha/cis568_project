@@ -8,6 +8,7 @@
   },
   "private": true,
   "dependencies": {
+    "@types/d3": "^7.4.3",
     "d3": "^7.9.0",
     "parcel": "^2.16.4",
     "topojson-client": "^3.1.0"

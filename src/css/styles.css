@@ -5,3 +5,14 @@ header {
 body {
     font-family: sans-serif;
 }
+
+.highlight-marker {
+    fill: red;
+    fill-opacity: 0.5;
+    stroke: red;
+}
+
+.map-container {
+    border: 1px solid #09131b;
+    overflow: hidden;
+}
