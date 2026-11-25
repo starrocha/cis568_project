@@ -16,3 +16,7 @@ body {
     border: 1px solid #09131b;
     overflow: hidden;
 }
+
+#map {
+    height: 600px;
+}

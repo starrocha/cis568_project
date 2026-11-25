@@ -1,16 +1,21 @@
 {
   "type": "module",
-  "name": "CIS568_Project",
+  "name": "cis568_project",
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "parcel src/index.html --no-cache",
+    "predeploy": "rm -rf dist && parcel build ./src/index.html --public-url https://starrocha.github.io/cis568_hw2/",
+    "deploy": "gh-pages -d dist"
   },
   "private": true,
   "dependencies": {
     "@types/d3": "^7.4.3",
     "d3": "^7.9.0",
+    "leaflet": "^2.0.0-beta.5",
     "parcel": "^2.16.4",
+    "gh-pages": "^6.3.0",
     "topojson-client": "^3.1.0"
   }
 }
