@@ -12,11 +12,26 @@ body {
     stroke: red;
 }
 
+.layout {
+    display: flex;
+    margin: 50px;
+    gap: 50px;
+}
+
 .map-container {
     border: 1px solid #09131b;
     overflow: hidden;
+    flex-grow: 2;
 }
 
 #map {
-    height: 600px;
+    height: 1000px;
+}
+
+.wind-container {
+    flex-grow: 1;
+}
+
+#wind {
+    height: 1000px;
 }
