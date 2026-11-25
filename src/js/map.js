@@ -2,18 +2,14 @@ import {LeafletMap, TileLayer, Polyline, LayersControl, Marker} from "leaflet/sr
 import "leaflet/dist/leaflet.css";
 import {extractCoordinates} from "./track-helper.js";
 import {scaleOrdinal, schemeObservable10, schemeTableau10} from "d3";
+import {drawWind, WindControl} from "./wind.js";
+import {cartwrightA, gannetIslands} from "./markers.js";
 
 export const drawMap = (
     track_data,
     map_id = "map"
 ) => {
     console.log("Drawing map with Leaflet...");
-
-    // define constant for highlight location
-    const gannetIslands = {
-        "longitude": -56.505,
-        "latitude": 53.934
-    }
 
     // maintain a list of active layers
     const currentLayers = new Array();
@@ -63,7 +59,7 @@ export const drawMap = (
     )
         .setView(
             [gannetIslands.latitude, gannetIslands.longitude],
-            12
+            9
         );
 
     // add a layer control to select/deselect individual tracks
@@ -73,10 +69,19 @@ export const drawMap = (
     console.log("Adding additional markers...");
 
     const gannetMarker = new Marker([gannetIslands.latitude, gannetIslands.longitude], {
-        title: "Gannet Islands Ecological Reserve, Canada"
+        title: "Gannet Islands Ecological Reserve, Newfoundland and Labrador, Canada"
     })
         .bindPopup("Gannet Islands Ecological Reserve<br/>Newfoundland and Labrador, Canada")
         .addTo(map);
+
+    const cartwrightMarker = new Marker([cartwrightA.latitude, cartwrightA.longitude], {
+        title: "Cartwright A Weather Station, Newfoundland and Labrador, Canada"
+    })
+        .bindPopup("Cartwright A Weather Station<br/>Newfoundland and Labrador, Canada")
+        .addTo(map);
+
+    const wind = new WindControl({position: "bottomleft"}).addTo(map);
+    drawWind();
 
     console.log("Finished drawing map!");
 }

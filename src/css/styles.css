@@ -1,9 +1,15 @@
-header {
-    text-align: center;
+body {
+    margin: 0;
+    font-family: sans-serif;
 }
 
-body {
-    font-family: sans-serif;
+header {
+    padding: 10px;
+    text-align: center;
+    background-image: linear-gradient(to bottom, steelblue, darkslateblue);
+    /*border-bottom: 2px solid #09131b;*/
+    color: white;
+    margin-bottom: 2em;
 }
 
 .highlight-marker {
@@ -13,25 +19,31 @@ body {
 }
 
 .layout {
-    display: flex;
-    margin: 50px;
-    gap: 50px;
+    margin-left: 50px;
+    margin-right: 50px;
 }
 
 .map-container {
-    border: 1px solid #09131b;
+    border: 2px solid #09131b;
+    border-radius: 5px;
     overflow: hidden;
-    flex-grow: 2;
 }
 
 #map {
-    height: 1000px;
+    height: 600px;
 }
 
-.wind-container {
-    flex-grow: 1;
+.wind-rose {
+    background-color: white;
+    border: 2px solid #0003;
+    border-radius: 4px;
+    padding-left: 10px;
+    padding-right: 10px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    text-align: center;
 }
 
 #wind {
-    height: 1000px;
+    height: 800px;
 }
