@@ -1,9 +1,10 @@
-import {LeafletMap, TileLayer, Polyline, LayersControl, Marker} from "leaflet/src/";
+import {LeafletMap, TileLayer, Polyline, LayersControl, Marker, LayerGroup} from "leaflet/src/";
 import "leaflet/dist/leaflet.css";
 import {extractCoordinates} from "./track-helper.js";
-import {scaleOrdinal, schemeObservable10, schemeTableau10} from "d3";
+import {scaleOrdinal, schemeTableau10} from "d3";
 import {drawWind, WindControl} from "./wind.js";
-import {cartwrightA, gannetIslands} from "./markers.js";
+import {cartwrightA, gannetIslands, defaultZoom} from "./map-constants.js";
+import {ResetControl} from "./map-helper.js";
 
 export const drawMap = (
     track_data,
@@ -15,7 +16,7 @@ export const drawMap = (
     const currentLayers = new Array();
 
     // maintain a list of track layers for selection
-    const trackLayers = new Object();
+    const overlayLayers = new Object();
 
     // set up the basemap
     console.log("Adding basemap...");
@@ -42,28 +43,24 @@ export const drawMap = (
         const line = coordinates[tag];
 
         const polyline = new Polyline(line, {
-            color: colorScale(tag)
+            color: colorScale(tag),
+            title: `Tag ${tag}`,
+            weight: 3
+        })
+            .bindTooltip(`Tag ${tag}`);
+
+        // set up tooltip open and close events
+        polyline.on("pointerover pointermove click", (e) => {
+            polyline.openTooltip(e.latlng);
         });
 
+        polyline.on("pointerout", (e) => {
+            polyline.closeTooltip(e.latlng);
+        })
+
         currentLayers.push(polyline);
-        trackLayers[`Track ${tag}`] = polyline;
+        overlayLayers[`Tag ${tag}`] = polyline;
     });
-
-    // set up the map
-    console.log("Rendering map...");
-
-    // create the map, including each layer and centered on our target location
-    const map = new LeafletMap(map_id, {
-            layers: currentLayers
-        }
-    )
-        .setView(
-            [gannetIslands.latitude, gannetIslands.longitude],
-            9
-        );
-
-    // add a layer control to select/deselect individual tracks
-    const layerControl = new LayersControl(null, trackLayers).addTo(map);
 
     // set up markers
     console.log("Adding additional markers...");
@@ -72,15 +69,47 @@ export const drawMap = (
         title: "Gannet Islands Ecological Reserve, Newfoundland and Labrador, Canada"
     })
         .bindPopup("Gannet Islands Ecological Reserve<br/>Newfoundland and Labrador, Canada")
-        .addTo(map);
 
     const cartwrightMarker = new Marker([cartwrightA.latitude, cartwrightA.longitude], {
         title: "Cartwright A Weather Station, Newfoundland and Labrador, Canada"
     })
-        .bindPopup("Cartwright A Weather Station<br/>Newfoundland and Labrador, Canada")
-        .addTo(map);
+        .bindPopup("Cartwright A Weather Station<br/>Newfoundland and Labrador, Canada");
+
+    const markers = new LayerGroup([gannetMarker, cartwrightMarker]);
+
+    currentLayers.push(markers);
+    overlayLayers[`Markers`] = markers;
+
+    // set up the map
+    console.log("Rendering map...");
+
+    // create the map, including each layer and centered on our target location
+    const map = new LeafletMap(map_id, {
+            layers: currentLayers
+        }
+    );
+
+    map.setView(
+        [gannetIslands.latitude, gannetIslands.longitude],
+        defaultZoom
+    );
+
+    // map.setMaxBounds([
+    //         [minBounds.latitude, minBounds.longitude],
+    //         [maxBounds.latitude, maxBounds.longitude]
+    //     ]
+    // );
+
+    // add additional controls to the map
+    console.log("Adding controls...");
+
+    // add a layer control to select/deselect individual tracks
+    const layerControl = new LayersControl(null, overlayLayers).addTo(map);
+
+    const reset = new ResetControl({position: "topleft"}).addTo(map);
 
     const wind = new WindControl({position: "bottomleft"}).addTo(map);
+
     drawWind();
 
     console.log("Finished drawing map!");

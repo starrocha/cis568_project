@@ -1,5 +1,5 @@
 import {select} from "d3";
-import {Control, DomUtil} from "leaflet/src";
+import {Control, DomUtil, DomEvent} from "leaflet/src";
 
 // create a custom control class in order to place the wind rose
 // within the proper Leaflet document hierarchy
@@ -7,7 +7,9 @@ export class WindControl extends Control {
     onAdd(map) {
         // create wind rose element in the DOM
         const windRose = DomUtil.create("div");
-        windRose.className = "wind-rose";
+        windRose.className = "wind-rose custom-control";
+
+        DomEvent.disableClickPropagation(windRose);
 
         return windRose;
     }

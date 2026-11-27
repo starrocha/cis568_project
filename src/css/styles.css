@@ -4,13 +4,30 @@ body {
 }
 
 header {
-    padding: 10px;
+    padding: 5px;
     text-align: center;
     background-image: linear-gradient(to bottom, steelblue, darkslateblue);
-    /*border-bottom: 2px solid #09131b;*/
     color: white;
     margin-bottom: 2em;
 }
+
+h1 {
+    margin: 0.5em;
+}
+
+h2 {
+    margin-bottom: -0.375em;
+    padding-bottom: 0.125em;
+    border-bottom: 2px solid darkslateblue;
+}
+
+a {
+    color: steelblue;
+}
+
+/*p {*/
+/*    line-height: 24px;*/
+/*}*/
 
 .highlight-marker {
     fill: red;
@@ -33,7 +50,14 @@ header {
     height: 600px;
 }
 
-.wind-rose {
+.info-container {
+    width: 50%;
+    margin-top: 2em;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.custom-control {
     background-color: white;
     border: 2px solid #0003;
     border-radius: 4px;
@@ -44,6 +68,6 @@ header {
     text-align: center;
 }
 
-#wind {
-    height: 800px;
+.reset-button {
+    padding: 5px;
 }
