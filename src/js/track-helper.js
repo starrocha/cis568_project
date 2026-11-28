@@ -1,21 +1,21 @@
 export const splitTracks = (rawTracks) => {
     // create a set to store each unique tag id
-    const unique_tags = new Set();
+    const uniqueTags = new Set();
 
     rawTracks.forEach(d => {
-        unique_tags.add(d["individual-local-identifier"]);
+        uniqueTags.add(d["individual-local-identifier"]);
     })
 
     // set up object to hold each track
     const processedTracks = new Object();
 
     // create first list entry
-    unique_tags.forEach(tag => {
+    uniqueTags.forEach(tag => {
         processedTracks[tag] = new Array();
     });
 
     // iterate through each id and extract all records for that track
-    unique_tags.forEach(tag => {
+    uniqueTags.forEach(tag => {
         // find all records with matching tags and add them
         rawTracks.forEach(d => {
             if (d[["individual-local-identifier"]] === tag) {

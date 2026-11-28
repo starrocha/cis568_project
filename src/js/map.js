@@ -7,8 +7,9 @@ import {cartwrightA, gannetIslands, defaultZoom} from "./map-constants.js";
 import {ResetControl} from "./map-helper.js";
 
 export const drawMap = (
-    track_data,
-    map_id = "map"
+    tracks,
+    weather,
+    divName = "map"
 ) => {
     console.log("Drawing map with Leaflet...");
 
@@ -32,8 +33,8 @@ export const drawMap = (
     console.log("Adding polylines...");
 
     // start by calling coordinate helper
-    const coordinates = extractCoordinates(track_data);
-    const tags = Object.keys(track_data);
+    const coordinates = extractCoordinates(tracks);
+    const tags = Object.keys(tracks);
 
     // set up a scale for the color of each track
     const colorScale = scaleOrdinal(tags, schemeTableau10)
@@ -84,7 +85,7 @@ export const drawMap = (
     console.log("Rendering map...");
 
     // create the map, including each layer and centered on our target location
-    const map = new LeafletMap(map_id, {
+    const map = new LeafletMap(divName, {
             layers: currentLayers
         }
     );
@@ -110,7 +111,7 @@ export const drawMap = (
 
     const wind = new WindControl({position: "bottomleft"}).addTo(map);
 
-    drawWind();
+    drawWind(weather);
 
     console.log("Finished drawing map!");
 }

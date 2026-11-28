@@ -7,6 +7,7 @@ header {
     padding: 5px;
     text-align: center;
     background-image: linear-gradient(to bottom, steelblue, darkslateblue);
+    /*background-color: steelblue;*/
     color: white;
     margin-bottom: 2em;
 }
