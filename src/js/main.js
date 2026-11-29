@@ -3,7 +3,7 @@ import tracks from "../data/puffin_tracks_gannet_islands.json";
 import weather from "../data/en_climate_hourly_NL_8501106_08-2015_P1H.json";
 import {drawMap} from "./map.js";
 import {splitTracks} from "./track-helper.js";
-import {binDirection, computeCounts, binSpeed, binSpeedNested} from "./wind-helper.js";
+import {binDirection, computeCounts, binSpeed} from "./wind-helper.js";
 
 console.log("Loading data...");
 console.log("world (TopoJSON)", world);
@@ -17,7 +17,7 @@ console.log("Finished processing track data!");
 
 console.log("Processing weather data...");
 const groupDirections = binDirection(weather);
-const windSpeeds = binSpeed(weather);
+const [windSpeeds, windBins] = binSpeed(weather);
 const windCounts = computeCounts(windSpeeds);
 console.log("Finished processing weather data!");
 

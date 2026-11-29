@@ -1,5 +1,6 @@
-import {scaleOrdinal, scaleQuantize, schemeBuPu, select} from "d3";
+import {arc, max, scaleBand, scaleLinear, scaleOrdinal, scaleQuantize, schemeBuPu, select, stack} from "d3";
 import {Control, DomUtil, DomEvent} from "leaflet/src";
+import {windCategories, windDirections} from "./wind-constants.js";
 
 // create a custom control class in order to place the wind rose
 // within the proper Leaflet document hierarchy
@@ -43,6 +44,19 @@ export const drawWind = (
     const innerRadius = 0;
     const outerRadius = innerWidth / 2;
 
+    // extract bin names
+    const binNames = Object.keys(windCounts[0]);
+    binNames.pop();
+    binNames.pop();
+    console.log(binNames);
+
+    const stackGenerator = stack()
+        .keys(windCategories);
+
+    const stackDirection = stackGenerator(windCounts);
+
+    console.log(stackDirection);
+
     // select wind rose container
     const windRose = select(".wind-rose");
 
@@ -58,6 +72,22 @@ export const drawWind = (
     const colorScale = scaleQuantize()
         .domain([0, 10])
         .range(schemeBuPu[9]);
+
+    const angleScale = scaleBand()
+        .domain(windDirections)
+        .range([0, 2 * Math.PI])
+        .align(0);
+
+    const radiusScale = scaleLinear()
+        .domain([0, max(windCounts, d => d.total)])
+        .range([innerRadius, outerRadius]);
+
+    const arcGenerator = arc()
+        .innerRadius(d => radiusScale(d[0]))
+        .outerRadius(d => radiusScale(d[1]))
+        .startAngle(d => angleScale(d.data.angle))
+        .endAngle(d => angleScale(d.data.angle) + angleScale.bandwidth())
+        .padRadius(innerRadius);
 
     svg.append("circle")
         .attr("cx", "50px")

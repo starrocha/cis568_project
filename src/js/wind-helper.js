@@ -46,15 +46,16 @@ export const binSpeed = (weather) => {
     // bin data using bin generator
     const bins = binGenerator(weather);
 
-    console.log("Bins:");
+    const binNames = new Array();
 
     bins.forEach(bin => {
-        console.log(getBinName(bin, "km/h"));
+        binNames.push(getBinName(bin, "km/h"));
     })
 
     console.log(bins);
+    console.log(binNames);
 
-    return bins;
+    return [bins, binNames];
 }
 
 export const computeCounts = (windSpeeds) => {
@@ -64,6 +65,8 @@ export const computeCounts = (windSpeeds) => {
     // initialize each direction group
     windCategories.forEach(direction => {
         counts[direction] = new Object();
+
+        counts[direction].direction = direction;
 
         windSpeeds.forEach(bin => {
             const binName = getBinName(bin, "km/h");
@@ -87,5 +90,14 @@ export const computeCounts = (windSpeeds) => {
 
     console.log(counts);
 
-    return counts;
+    // convert nested object to array of objects
+    const countArray = new Array();
+
+    Object.keys(counts).forEach(direction => {
+        countArray.push(counts[direction]);
+    });
+
+    console.log(countArray);
+
+    return countArray;
 }
