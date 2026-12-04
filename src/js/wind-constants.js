@@ -18,7 +18,7 @@ export const tensDegrees = [
 ]
 
 export const cardinalTens = [
-    tensDegrees[0], tensDegrees[8], tensDegrees[16], tensDegrees[24]
+    tensDegrees[0], tensDegrees[9], tensDegrees[18], tensDegrees[27]
 ]
 
 export const cardinalNames = [

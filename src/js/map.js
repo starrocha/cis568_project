@@ -10,6 +10,8 @@ export const drawMap = (
     tracks,
     weather,
     binNames,
+    calmCount,
+    numMeasurements,
     divName = "map"
 ) => {
     console.log("Drawing map with Leaflet...");
@@ -112,7 +114,7 @@ export const drawMap = (
 
     const wind = new WindControl({position: "bottomright"}).addTo(map);
 
-    drawWind(weather, binNames);
+    drawWind(weather, binNames, calmCount, numMeasurements);
 
     console.log("Finished drawing map!");
 }

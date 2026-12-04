@@ -67,12 +67,26 @@ a {
 }
 
 .wind-rose {
-    width: 300px;
+    width: 600px;
+}
+
+.calm-circle {
+    fill: white;
+}
+
+.calm-label {
+    text-anchor: middle;
+    font-size: 6px;
 }
 
 .tick-label {
     text-anchor: middle;
     font-size: 6px;
+}
+
+.cardinal-label {
+    text-anchor: middle;
+    font-size: 10px;
 }
 
 .footer-container {
