@@ -1,5 +1,12 @@
-import {bin, group, max, min, scaleQuantize} from "d3";
-import {calmCategory, windDirections, windDirField, windCategories, windSpeedField} from "./wind-constants.js";
+import {bin, group, max, min, range, scaleQuantize} from "d3";
+import {
+    calmCategory,
+    windDirections,
+    windDirField,
+    windCategories,
+    windSpeedField,
+    tensDegrees
+} from "./wind-constants.js";
 
 export const binDirection = (weather) => {
     // set up quantize scale for bins
@@ -40,8 +47,10 @@ export const binSpeed = (weather) => {
     console.log(`Min: ${minWind} Max: ${maxWind}`);
 
     // set up a bin generator, accessing the wind speed
+    //
     const binGenerator = bin()
-        .value(d => d[windSpeedField]);
+        .value(d => d[windSpeedField])
+        .thresholds(5);
 
     // bin data using bin generator
     const bins = binGenerator(weather);
@@ -58,7 +67,7 @@ export const binSpeed = (weather) => {
     return [bins, binNames];
 }
 
-export const computeCounts = (windSpeeds) => {
+export const computeCountsBinned = (windSpeeds) => {
     // set up a count grouped by direction, then speed
     const counts = new Object();
 
@@ -100,4 +109,57 @@ export const computeCounts = (windSpeeds) => {
     console.log(countArray);
 
     return countArray;
+}
+
+export const computeCounts = (windSpeeds) => {
+    // set up a count grouped by direction, then speed
+    const windCounts = new Array(36);
+
+    // count number of calm wind
+    let calmCounts = 0;
+
+    // handle each of the regular wind directions
+    const tenDegRange = range(0, 36, 1)
+
+    // initialize each direction group
+    tenDegRange.forEach(direction => {
+        windCounts[direction] = new Object();
+
+        windCounts[direction].direction = tensDegrees[direction];
+
+        windSpeeds.forEach(bin => {
+            const binName = getBinName(bin, "km/h");
+
+            windCounts[direction][binName] = 0;
+        });
+
+        windCounts[direction]["total"] = 0;
+    });
+
+    windSpeeds.forEach(bin => {
+        const binName = getBinName(bin, "km/h");
+
+        bin.forEach(record => {
+            let currentDirection = record[windDirField];
+
+            // handle calm wind
+            if (currentDirection === 0 || currentDirection === null) {
+                calmCounts += 1;
+            } else { // if not calm wind, compute based on direction
+                // handle north wind as first index
+                if (currentDirection === 36) {
+                    windCounts[0][binName] += 1;
+                    windCounts[0]["total"] += 1;
+                } else { // other indexes can work as usual
+                    windCounts[currentDirection][binName] += 1;
+                    windCounts[currentDirection]["total"] += 1;
+                }
+            }
+        })
+    });
+
+    console.log(windCounts);
+    console.log("Calm wind:", calmCounts);
+
+    return [windCounts, calmCounts];
 }

@@ -16,9 +16,9 @@ const processedTracks = splitTracks(tracks);
 console.log("Finished processing track data!");
 
 console.log("Processing weather data...");
-const groupDirections = binDirection(weather);
+// const groupDirections = binDirection(weather);
 const [windSpeeds, windBins] = binSpeed(weather);
-const windCounts = computeCounts(windSpeeds);
+const [windCounts, calmCounts] = computeCounts(windSpeeds);
 console.log("Finished processing weather data!");
 
-drawMap(processedTracks, windCounts);
+drawMap(processedTracks, windCounts, windBins);

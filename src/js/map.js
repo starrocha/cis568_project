@@ -1,4 +1,4 @@
-import {LeafletMap, TileLayer, Polyline, LayersControl, Marker, LayerGroup} from "leaflet/src/";
+import {LeafletMap, TileLayer, Polyline, LayersControl, Marker, LayerGroup, AttributionControl} from "leaflet/src/";
 import "leaflet/dist/leaflet.css";
 import {extractCoordinates} from "./track-helper.js";
 import {scaleOrdinal, schemeTableau10} from "d3";
@@ -9,6 +9,7 @@ import {ResetControl} from "./map-helper.js";
 export const drawMap = (
     tracks,
     weather,
+    binNames,
     divName = "map"
 ) => {
     console.log("Drawing map with Leaflet...");
@@ -86,7 +87,8 @@ export const drawMap = (
 
     // create the map, including each layer and centered on our target location
     const map = new LeafletMap(divName, {
-            layers: currentLayers
+            layers: currentLayers,
+            attributionControl: false
         }
     );
 
@@ -95,11 +97,10 @@ export const drawMap = (
         defaultZoom
     );
 
-    // map.setMaxBounds([
-    //         [minBounds.latitude, minBounds.longitude],
-    //         [maxBounds.latitude, maxBounds.longitude]
-    //     ]
-    // );
+    // adjust attribution location to make space for custom controls in the layout
+    const attribution = new AttributionControl(
+        {position: "bottomleft"}
+    ).addTo(map);
 
     // add additional controls to the map
     console.log("Adding controls...");
@@ -109,9 +110,9 @@ export const drawMap = (
 
     const reset = new ResetControl({position: "topleft"}).addTo(map);
 
-    const wind = new WindControl({position: "bottomleft"}).addTo(map);
+    const wind = new WindControl({position: "bottomright"}).addTo(map);
 
-    drawWind(weather);
+    drawWind(weather, binNames);
 
     console.log("Finished drawing map!");
 }

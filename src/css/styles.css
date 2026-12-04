@@ -7,7 +7,7 @@ header {
     padding: 5px;
     text-align: center;
     background-image: linear-gradient(to bottom, steelblue, darkslateblue);
-    /*background-color: steelblue;*/
+    /*background-color: darkslateblue;*/
     color: white;
     margin-bottom: 2em;
 }
@@ -15,7 +15,7 @@ header {
 footer {
     padding: 1em;
     background-image: linear-gradient(to bottom, steelblue, darkslateblue);
-    /*background-color: steelblue;*/
+    /*background-color: darkslateblue;*/
     color: white;
 }
 
@@ -55,7 +55,7 @@ a {
 }
 
 #map {
-    height: 600px;
+    height: 800px;
 }
 
 .info-container {
@@ -64,6 +64,15 @@ a {
     margin-left: auto;
     margin-right: auto;
     margin-bottom: 4em;
+}
+
+.wind-rose {
+    width: 300px;
+}
+
+.tick-label {
+    text-anchor: middle;
+    font-size: 6px;
 }
 
 .footer-container {

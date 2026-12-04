@@ -1,6 +1,6 @@
-import {arc, max, scaleBand, scaleLinear, scaleOrdinal, scaleQuantize, schemeBuPu, select, stack} from "d3";
+import {arc, max, range, scaleBand, scaleLinear, scaleOrdinal, scaleQuantize, schemeBuPu, select, stack} from "d3";
 import {Control, DomUtil, DomEvent} from "leaflet/src";
-import {windCategories, windDirections} from "./wind-constants.js";
+import {tensDegrees, windCategories, windDirections} from "./wind-constants.js";
 
 // create a custom control class in order to place the wind rose
 // within the proper Leaflet document hierarchy
@@ -21,7 +21,9 @@ export class WindControl extends Control {
 }
 
 export const drawWind = (
-    windCounts = null,
+    windCounts,
+    binNames,
+    calmCount,
     divName = "wind"
 ) => {
     console.log("Drawing wind rose with D3.js...");
@@ -35,27 +37,29 @@ export const drawWind = (
     }
 
     // calculate widths for inner chart
-    const width = 150;
-    const height = 150;
+    const width = 250;
+    const height = 250;
 
     const innerWidth = width - margin.left - margin.right;
     const innerHeight = height - margin.top - margin.bottom;
 
+    // calculate inner and outer radii
     const innerRadius = 0;
     const outerRadius = innerWidth / 2;
 
-    // extract bin names
-    const binNames = Object.keys(windCounts[0]);
-    binNames.pop();
-    binNames.pop();
-    console.log(binNames);
+    // set angle offset to line up arcs with intended direction
+    const angleStep = 10;
+    const angleOffset = angleStep / 2;
+    const labelPadding = 10;
 
+    // create stack generate: access keys based on name of each bin
     const stackGenerator = stack()
-        .keys(windCategories);
+        .keys(binNames);
 
-    const stackDirection = stackGenerator(windCounts);
+    // stack directional wind
+    const stackedWind = stackGenerator(windCounts);
 
-    console.log(stackDirection);
+    console.log(stackedWind);
 
     // select wind rose container
     const windRose = select(".wind-rose");
@@ -69,35 +73,96 @@ export const drawWind = (
         .attr("transform", `translate(${width / 2}, ${height / 2})`);
 
     // set up scales
-    const colorScale = scaleQuantize()
-        .domain([0, 10])
-        .range(schemeBuPu[9]);
 
+    // ordinal scale: map bin name -> sequential scale
+    const colorScale = scaleOrdinal()
+        .domain(binNames)
+        .range(schemeBuPu[binNames.length]);
+
+    // angle scale: map wind direction -> angle
     const angleScale = scaleBand()
-        .domain(windDirections)
+        .domain(tensDegrees)
         .range([0, 2 * Math.PI])
         .align(0);
 
+    // use windDirections instead if working with the binned directions
+
+
+    // radius scale: map stack values -> radius bounds
     const radiusScale = scaleLinear()
         .domain([0, max(windCounts, d => d.total)])
         .range([innerRadius, outerRadius]);
 
+    // arc generator: creates arc shapes based on the stacked data
     const arcGenerator = arc()
         .innerRadius(d => radiusScale(d[0]))
         .outerRadius(d => radiusScale(d[1]))
-        .startAngle(d => angleScale(d.data.angle))
-        .endAngle(d => angleScale(d.data.angle) + angleScale.bandwidth())
+        .startAngle(d => angleScale(d.data.direction))
+        .endAngle(d => angleScale(d.data.direction) + angleScale.bandwidth())
         .padRadius(innerRadius);
 
-    svg.append("circle")
-        .attr("cx", "50px")
-        .attr("cy", "50px")
-        .attr("r", "50px")
-        .attr("fill", "black")
+    // create group to hold each of the axes
+    const axes = innerChart.append("g")
+        .attr("class", "axes");
 
+    // create lines for each axes
+    axes.selectAll(".axis")
+        .data(range(0, 360, angleStep))
+        .join("g")
+        // begin g
+        .attr("class", "axis")
+        .attr("transform", d => `rotate(${d - 90})`) // rotate with 90deg offset
+        .append("line")
+        // begin line
+        .attr("x1", innerRadius)
+        .attr("x2", radiusScale(radiusScale.ticks(5).reverse()[0]))
+        .attr("fill", "none")
+        .attr("stroke", "gray")
+        .attr("stroke-dasharray", "1,4");
+        // end line, g
+
+    // create group to hold each of the direction labels
+    const directionLabels = innerChart.append("g")
+        .attr("class", "direction-labels")
+
+    // create labels for each direction
+    directionLabels.selectAll("g")
+        .data(tensDegrees)
+        .join("g")
+        // begin g
+        .attr("class", "tick-label")
+        .attr("transform", d => `translate(${Math.cos(angleScale(d)) * (outerRadius + labelPadding)}, ${Math.sin(angleScale(d)) * (outerRadius + labelPadding)})`)
+        .append("text")
+        // begin text
+        .text(d => d);
+        // end text, g
+
+    // create group to hold each ring
+    const rings = innerChart.append("g")
+        .attr("class", "rings");
+
+    // create a ring for each bin, then create arc paths for each item
+    rings.selectAll(".ring")
+        .data(stackedWind)
+        .join(
+            enter => enter.append("g")
+                .attr("class", "ring")
+                .attr("fill", d => colorScale(d.key)) // apply bin color
+                .selectAll("path")
+                // begin path
+                .data(d => d) // bind to the current datum
+                .join("path")
+                // begin join
+                .attr("d", arcGenerator) // call arc generator to create path data
+                .attr("transform", `rotate(${angleOffset})`)
+                // end join
+                // end path
+        );
+
+    // add label to container
     const label = windRose.append("div")
         .attr("id", "wind-label")
-        .html("<span>Wind Rose</span></br><span>YYYY-MM-DD</span>");
+        .html("<span>Wind at Cartwright A Weather Station</span></br><span>From 2015-08-15 to 2015-08-18</span>");
 
     return svg;
 }
