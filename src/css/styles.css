@@ -70,6 +70,35 @@ a {
     width: 600px;
 }
 
+#wind-label {
+    font-size: 14px;
+}
+
+.arc {
+    stroke: gray;
+    stroke-width: 0.5;
+}
+
+.axis-angle {
+    fill: none;
+    stroke: lightgray;
+    stroke-dasharray: 1,6;
+}
+
+.axis-radius {
+    fill: none;
+    stroke: lightgray;
+}
+
+.legend-rect {
+    stroke: lightgray;
+    stroke-width: 0.5;
+}
+
+.legend-text {
+    font-size: 5px;
+}
+
 .calm-circle {
     fill: white;
 }
@@ -112,6 +141,21 @@ a {
     padding-top: 10px;
     padding-bottom: 10px;
     text-align: center;
+}
+
+#tooltip {
+    position: absolute;
+    pointer-events: none;
+    z-index: 1000;
+    font-size: 14px;
+    opacity: 0;
+    background-color: white;
+    border: 2px solid #0003;
+    border-radius: 4px;
+    padding-left: 10px;
+    padding-right: 10px;
+    padding-top: 10px;
+    padding-bottom: 10px;
 }
 
 .reset-button {

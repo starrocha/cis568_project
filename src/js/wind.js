@@ -1,6 +1,13 @@
 import {arc, max, range, scaleBand, scaleLinear, scaleOrdinal, scaleQuantize, schemeBuPu, select, stack} from "d3";
 import {Control, DomUtil, DomEvent} from "leaflet/src";
-import {cardinalNames, cardinalTens, tensDegrees, windCategories, windDirections} from "./wind-constants.js";
+import {
+    calmCategory,
+    cardinalNames,
+    cardinalTens,
+    tensDegrees,
+    windCategories,
+    windDirections
+} from "./wind-constants.js";
 
 // create a custom control class in order to place the wind rose
 // within the proper Leaflet document hierarchy
@@ -31,10 +38,10 @@ export const drawWind = (
 
     // set up margins
     const margin = {
-        top: 35,
-        right: 35,
-        bottom: 35,
-        left: 35
+        top: 20,
+        right: 40,
+        bottom: 60,
+        left: 40
     }
 
     // calculate widths for inner chart
@@ -53,9 +60,19 @@ export const drawWind = (
 
     // set angle offset to line up arcs with intended direction
     const angleStep = 10;
-    const angleOffset = angleStep / 2;
+    const angleOffset = -angleStep / 2;
     const labelPadding = 10;
     const cardinalPadding = labelPadding + 15;
+
+    // store calm wind + bin names
+    const allCategories = [calmCategory].concat(binNames);
+
+    // color to set calm wind to
+    const calmColor = "#ffffff";
+    const calmSize = Math.ceil(calmCount / 36); // divide it roughly by the number of directions
+
+    // set tick count for axes
+    const tickCount = 6;
 
     // create stack generate: access keys based on name of each bin
     const stackGenerator = stack()
@@ -64,10 +81,25 @@ export const drawWind = (
     // stack directional wind
     const stackedWind = stackGenerator(windCounts);
 
+    // add key information to each individual record
+    stackedWind.forEach(bin => {
+        bin.forEach(record => {
+            record.key = bin.key;
+        })
+    })
+
     console.log(stackedWind);
+
+    // select tooltip from DOM
+    const tooltip = select("#tooltip")
 
     // select wind rose container
     const windRose = select(".wind-rose");
+
+    // add label to container
+    const label = windRose.append("div")
+        .attr("id", "wind-label")
+        .html("<span><b>Wind at Cartwright A Weather Station From 2015-08-15 to 2015-08-18</b></span>");
 
     // create svg to hold chart
     const svg = windRose.append("svg")
@@ -82,7 +114,8 @@ export const drawWind = (
     // ordinal scale: map bin name -> sequential scale
     const colorScale = scaleOrdinal()
         .domain(binNames)
-        .range(schemeBuPu[binNames.length]);
+        .range(schemeBuPu[binNames.length])
+        .unknown(calmColor)
 
     // angle scale: map wind direction -> angle
     const angleScale = scaleBand()
@@ -94,13 +127,13 @@ export const drawWind = (
 
     // radius scale: map stack values -> radius bounds
     const radiusScale = scaleLinear()
-        .domain([0, maxCount + calmCount])
+        .domain([0, maxCount + calmSize])
         .range([innerRadius, outerRadius]);
 
     // arc generator: creates arc shapes based on the stacked data
     const arcGenerator = arc()
-        .innerRadius(d => radiusScale(d[0] + calmCount))
-        .outerRadius(d => radiusScale(d[1] + calmCount))
+        .innerRadius(d => radiusScale(d[0] + calmSize))
+        .outerRadius(d => radiusScale(d[1] + calmSize))
         .startAngle(d => angleScale(d.data.direction))
         .endAngle(d => angleScale(d.data.direction) + angleScale.bandwidth())
         .padRadius(innerRadius);
@@ -112,33 +145,55 @@ export const drawWind = (
     // add circle for interactions
     calmCircle.append("circle")
         .attr("class", "calm-circle")
-        .attr("r", radiusScale(calmCount));
+        .attr("r", radiusScale(calmSize));
 
-    // add text label
-    calmCircle.append("text")
-        .attr("class", "calm-label")
-        .text(`${(calmCount / numMeasurements).toFixed(2)}% Calm Wind`);
+    // handle mouse events and show/hide tooltip
+    calmCircle
+        .on("mouseenter", (e, d) => {
+            tooltip
+                .style("opacity", 1)
+                .style("left", e.pageX + 10 + "px")
+                .style("top", e.pageY + "px")
+                .html(`<p><b>Direction:</b> Calm Wind</p>
+                                    <p><b>Speed:</b> N/A</p>
+                                    <p><b>Frequency:</b> ${((calmCount) / numMeasurements).toFixed(2)}%</p>`
+                );
+        })
+        .on("mouseleave", (e, d) => {
+            tooltip
+                .style("opacity", 0);
+        })
 
-
-    // create group to hold each of the axes
-    const axes = innerChart.append("g")
-        .attr("class", "axes");
+    // create group to hold each of the angle axis lines
+    const angleAxes = innerChart.append("g")
+        .attr("class", "axes-angle");
 
     // create lines for each axes
-    axes.selectAll(".axis")
+    angleAxes.selectAll(".axis-angle")
         .data(range(0, 360, angleStep))
         .join("g")
         // begin g
-        .attr("class", "axis")
+        .attr("class", "axis-angle")
         .attr("transform", d => `rotate(${d - 90})`) // rotate with 90deg offset
         .append("line")
         // begin line
-        .attr("x1", radiusScale(calmCount))
-        .attr("x2", radiusScale(radiusScale.ticks(5).reverse()[0]))
-        .attr("fill", "none")
-        .attr("stroke", "gray")
-        .attr("stroke-dasharray", "1,4");
+        .attr("x1", radiusScale(calmSize))
+        .attr("x2", radiusScale(radiusScale.ticks(tickCount).reverse()[0]));
         // end line, g
+
+    const radiusAxes = innerChart.append("g")
+        .attr("class", "axes-radius");
+
+    // create circles for each tick
+    radiusAxes.selectAll(".axis-radius")
+        .data(radiusScale.ticks(tickCount).slice(1))
+        .join("g")
+        // begin g
+        .attr("class", "axis-radius")
+        .append("circle")
+        // begin circle
+        .attr("r", radiusScale);
+        // end circle, g
 
     // create group to hold each of the direction labels
     const directionLabels = innerChart.append("g")
@@ -156,8 +211,7 @@ export const drawWind = (
         .text(d => d);
         // end text, g
 
-    // create big labels for cardinal directions
-
+    // create larger labels for cardinal directions
     const cardinalScale = scaleOrdinal()
         .domain(cardinalNames)
         .range(cardinalTens);
@@ -180,28 +234,67 @@ export const drawWind = (
     const rings = innerChart.append("g")
         .attr("class", "rings");
 
-    // create a ring for each bin, then create arc paths for each item
+    // create a ring for each speed bin, then create arc paths for each item
     rings.selectAll(".ring")
         .data(stackedWind)
         .join(
             enter => enter.append("g")
-                .attr("class", "ring")
+                .attr("class", d => `ring ${d.key.replace(" ", "-")}`)
                 .attr("fill", d => colorScale(d.key)) // apply bin color
                 .selectAll("path")
                 // begin path
                 .data(d => d) // bind to the current datum
                 .join("path")
                 // begin join
+                .attr("class", "arc")
                 .attr("d", arcGenerator) // call arc generator to create path data
                 .attr("transform", `rotate(${angleOffset})`)
+                // handle mouse events and show/hide tooltip
+                .on("mouseenter", (e, d) => {
+                    tooltip
+                        .style("left", e.pageX + 10 + "px")
+                        .style("top", e.pageY + "px")
+                        .html(`<p><b>Direction:</b> ${d.data.direction}</p>
+                                    <p><b>Speed:</b> ${d.key}</p>
+                                    <p><b>Frequency:</b> ${((d[1] - d[0]) / numMeasurements).toFixed(2)}%</p>`
+                        )
+                        .style("opacity", 1);
+                })
+                .on("mouseleave", (e, d) => {
+                    tooltip
+                        .style("opacity", 0);
+                })
                 // end join
                 // end path
         );
 
-    // add label to container
-    const label = windRose.append("div")
-        .attr("id", "wind-label")
-        .html("<span>Wind at Cartwright A Weather Station</span></br><span>From 2015-08-15 to 2015-08-18</span>");
+    // create legend
+    const legend = svg.append("g")
+        .attr("class", "legend")
+        .attr("transform", `translate(${0}, ${innerHeight + margin.bottom * 1.15})`)
+
+    // add each legend item
+    legend.selectAll(".legend-item")
+        .data(allCategories)
+        .join("g")
+        // begin g
+        .attr("class", "legend-item")
+        .attr("transform", (d, i) => `translate(${(i) * (innerWidth / allCategories.length * 1.45)}, 0)`)
+        .append("rect")
+        // begin rect
+        .attr("class", "legend-rect")
+        .attr("width", 10)
+        .attr("height", 10)
+        .attr("fill", colorScale)
+        // end rect, g
+
+    legend.selectAll(".legend-item")
+        .append("text")
+        // begin text
+        .attr("class", "legend-text")
+        .attr("transform", `translate(${12}, ${7})`)
+        .text(d => d)
+        // end text
 
     return svg;
 }
