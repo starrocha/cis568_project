@@ -42,7 +42,8 @@ export const drawWind = (
     calmCount,
     numMeasurements,
     enableCardinalLabelInteractions = false,
-    divName = "wind"
+    addHeader = false,
+    divName = "wind-rose"
 ) => {
     console.log("Drawing wind rose with D3.js...");
 
@@ -104,20 +105,23 @@ export const drawWind = (
     const tooltip = select("#tooltip")
 
     // select wind rose container
-    const windRose = select(".wind-rose");
+    const windRose = select(`#${divName}`);
 
     // add label to container
-    const label = windRose.append("div")
-        .attr("id", "wind-label")
-        .html("<span><b>Wind at Cartwright A Weather Station From 2015-08-15 to 2015-08-18</b></span>");
+    if (addHeader) {
+        const label = windRose.append("div")
+            .attr("id", "wind-label")
+            .html("<h2>Wind at Cartwright A Weather Station From 2015-08-15 to 2015-08-18</h2>");
+    }
 
     // create svg to hold chart
     const svg = windRose.append("svg")
+        .attr("height", "800")
         .attr("viewBox", `0, 0, ${width}, ${height}`);
 
     // set up inner chart
     const innerChart = svg.append("g")
-        .attr("transform", `translate(${width / 2}, ${height / 2})`);
+        .attr("transform", `translate(${width / 2}, ${(height / 2) - (margin.top / 2)})`);
 
     // set up scales
 
@@ -260,7 +264,14 @@ export const drawWind = (
         arcSelection.classed("arc-selected", true);
         arcSelection.classed("arc-hidden", false);
 
-        const frequency = formatFrequency(d.data.total, numMeasurements, 2);
+        // get count from data
+        let count = 0;
+        // if there is data add it to the count
+        if (d.data.hasOwnProperty("total")) {
+            count = d.data.total;
+        }
+
+        const frequency = formatFrequency(count, numMeasurements, 2);
 
         tooltip
             .style("left", e.pageX + 10 + "px")
@@ -399,7 +410,7 @@ export const drawWind = (
     // create legend
     const legend = svg.append("g")
         .attr("class", "legend")
-        .attr("transform", `translate(${0}, ${innerHeight + margin.bottom * 1.15})`);
+        .attr("transform", `translate(${labelPadding / 4}, ${innerHeight + margin.bottom})`);
 
     // add each legend item
     const legendItems = legend.selectAll(".legend-item")
@@ -409,7 +420,7 @@ export const drawWind = (
         .attr("transform", (d, i) => `translate(${(i) * (innerWidth / allCategories.length * 1.45)}, 0)`);
 
     const legendRects = legendItems.append("rect")
-        .attr("class", "legend-rect")
+        .attr("class", d => `legend-rect key-${d}`)
         .attr("width", 10)
         .attr("height", 10)
         .attr("fill", colorScale);
@@ -437,6 +448,7 @@ export const drawWind = (
             });
         }
 
+        // hide unselected arcs
         arcs.classed("arc-hidden", true);
 
         if (d === calmCategory) {
@@ -447,6 +459,9 @@ export const drawWind = (
             arcSelection.classed("arc-selected", true);
             arcSelection.classed("arc-hidden", false);
         }
+
+        const rectSelection = select(`.legend-rect.key-${d.split(" ")[0]}`);
+        rectSelection.classed("legend-selected", true);
 
         const frequency = formatFrequency(count, numMeasurements, 2);
 
@@ -461,8 +476,8 @@ export const drawWind = (
     legendRects.on("mouseleave", (e, d) => {
         arcs.classed("arc-selected", false);
         arcs.classed("arc-hidden", false);
-
-        calmCircle.classed("arc-selected", true);
+        calmCircle.classed("arc-selected", false);
+        legendRects.classed("legend-selected", false);
 
         tooltip
             .style("opacity", 0);
@@ -473,12 +488,14 @@ export const drawWind = (
         .attr("transform", `translate(${12}, ${7})`)
         .text(d => d);
 
+    console.log("Finished drawing wind rose!");
+
     return svg;
 }
 
 const formatFrequency = (count, measurements, digits) => {
-    // calculate frequency
-    const frequency = (count / measurements);
+    // calculate frequency in percentage
+    const frequency = (count / measurements) * 100;
     // trim to desired digits
     const fixedDigits = frequency.toFixed(digits);
     // add on the percent symbol

@@ -4,6 +4,7 @@ import weather from "../data/en_climate_hourly_NL_8501106_08-2015_P1H.json";
 import {drawMap} from "./map.js";
 import {splitTracks} from "./track-helper.js";
 import {binDirection, computeCounts, binSpeed} from "./wind-helper.js";
+import {drawWind} from "./wind.js";
 
 console.log("Loading data...");
 console.log("world (TopoJSON)", world);
@@ -23,3 +24,4 @@ const numMeasurements = weather.length;
 console.log("Finished processing weather data!");
 
 drawMap(processedTracks, windCounts, windBins, calmCount, numMeasurements);
+drawWind(windCounts, windBins, calmCount, numMeasurements);

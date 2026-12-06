@@ -10,7 +10,7 @@ header {
     background-image: linear-gradient(to bottom, steelblue, darkslateblue);
     /*background-color: darkslateblue;*/
     color: white;
-    margin-bottom: 2em;
+    margin-bottom: 1em;
 }
 
 footer {
@@ -24,21 +24,15 @@ h1 {
     margin: 0.5em;
 }
 
-h2 {
-    margin-bottom: -0.375em;
-    padding-bottom: 0.125em;
-    border-bottom: 2px solid darkslateblue;
-}
-
 a {
     color: steelblue;
 }
 
-/* elements for testing purposes */
-.highlight-marker {
-    fill: red;
-    fill-opacity: 0.5;
-    stroke: red;
+/* custom section headers */
+.section-header {
+    margin-bottom: -0.375em;
+    padding-bottom: 0.125em;
+    border-bottom: 2px solid darkslateblue;
 }
 
 /* grid system */
@@ -47,26 +41,88 @@ a {
     margin-right: 50px;
 }
 
+.view-container {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-bottom: 2em;
+}
+
+.view-title {
+    text-align: center;
+    border: none;
+}
+
 .map-container {
-    border: 2px solid #09131b;
-    border-radius: 5px;
-    overflow: hidden;
+    position: relative;
+    flex: 0 0 100%;
+    margin-bottom: 1em;
+}
+
+.wind-container {
+    position: relative;
+    flex: 0 0 100%;
+    margin-bottom: 1em;
 }
 
 #map {
+    overflow: hidden;
     height: 800px;
 }
 
+#wind-rose {
+    height: 800px;
+    text-align: center;
+}
+
+.item-border {
+    border: 2px solid #09131b;
+}
+
 .info-container {
-    width: 50%;
+    width: 100%;
     margin-top: 2em;
     margin-left: auto;
     margin-right: auto;
     margin-bottom: 4em;
 }
 
-.wind-rose {
-    width: 600px;
+/* text layout: medium and up screens */
+@media (min-width: 800px) {
+    .text-fill {
+        width: 50%;
+    }
+}
+
+/* single-column multiview: large screens */
+@media (min-width: 1800px) {
+    .map-fill {
+        flex: 0 0 50%;
+    }
+
+    .wind-fill {
+        flex: 0 0 50%;
+    }
+
+    .border-fill-to-right {
+        border-right: 1px solid #09131b;
+    }
+
+    .border-fill-to-left {
+        border-left: 1px solid #09131b;
+    }
+}
+
+/* single-column multiview: very large screens */
+@media (min-width: 2400px) {
+    .map-fill {
+        flex: 0 0 50%;
+    }
+
+    .wind-fill {
+        flex: 0 0 50%;
+    }
 }
 
 /* attributes for the wind rose chart */
@@ -139,6 +195,11 @@ a {
 .legend-rect {
     stroke: gray;
     stroke-width: 0.5;
+}
+
+.legend-selected {
+    stroke: black;
+    transition: stroke 250ms;
 }
 
 .legend-text {
