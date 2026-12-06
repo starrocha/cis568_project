@@ -1,0 +1,84 @@
+<!DOCTYPE html><html lang=en><link rel=stylesheet href=https://starrocha.github.io/cis568_project/cis568_project.8af5b28d.css><meta charset=UTF-8><title>CIS 568 Project - Phase 3</title><link rel=stylesheet href=https://starrocha.github.io/cis568_project/cis568_project.cccf1f8b.css><script src=https://starrocha.github.io/cis568_project/cis568_project.fb620343.js type=module></script><body>
+
+<header>
+    <h1>CIS 568 Project - Phase 3</h1>
+</header>
+
+<div id=tooltip></div>
+
+<div class=layout>
+    <div class=view-container>
+        <div class="map-container map-fill">
+            <h2 class=view-title>Flight Tracks From 2015-08-15 to 2015-08-18</h2>
+            <div id=map class="border-fill-to-right item-border"></div>
+        </div>
+        <div class="wind-container wind-fill">
+            <h2 class=view-title>Wind at Cartwright A Weather Station From 2015-08-15 to 2015-08-18</h2>
+            <div id=wind-rose class="border-fill-to-left item-border"></div>
+        </div>
+    </div>
+
+
+    <div class="info-container text-fill">
+        <div id=about>
+            <h2 class=section-header>About the App</h2>
+            <p>
+                This app provides exploratory visualization and analysis for geospatial data collected
+                from GPS logs of real bird flight tracks.
+            </p>
+            <p>
+                The map featured showcases the data of
+                three Atlantic Puffins from a study on foraging behavior differences between sympatric
+                (coexisting in the same environment) species in the Gannet Islands in Canada.
+            </p>
+            <p>
+                The wind rose showcases the data collected from the Cartwright A Weather Station
+                over the same time period that the flight tracks occurred.
+                Each arc on the wind rose represents the direction from which the wind is blowing.
+            </p>
+            <p>
+                Wind can be an important factor in the movement ecology of birds,
+                with some species exhibiting high selectivity for certain wind directions to fly in.
+                This tool aims to make it easier to understand what the spatial context of the flight tracks is,
+                and to view a detailed summary of the regional wind patterns that they live in.
+            </p>
+        </div>
+
+        <div id=controls>
+            <h2 class=section-header>How to Use</h2>
+            <p>
+                Click and drag anywhere on the map to pan.
+                Scroll to zoom in or out. Click the home icon to reset the view.
+                Toggle visibility of each layer using the top right menu.
+            </p>
+            <p>
+                Hover over any part of the wind rose to see additional details.
+                You can hover over individual arcs, directions labels, or the bins in the legend
+                to highlight items and view a summary of the selection.
+            </p>
+
+        </div>
+
+        <div id=credits>
+            <h2 class=section-header>Credits</h2>
+            <p>Project built by Star Rocha for the CIS 568 course.</p>
+            <p>Map engine powered by <a href=https://leafletjs.com/>Leaflet</a> using <a href=https://www.openstreetmap.org/copyright>OpenStreetMap</a> tiles.</p>
+            <p>Wind rose created with <a href=https://d3js.org/>D3.js</a>.</p>
+            <p>Flight track GPS data from <a href=https://doi.org/10.3354/meps12144>Pratte et al., 2017</a>, hosted on <a href="https://www.movebank.org/cms/webapp?gwt_fragment=page=studies,path=study1554008783">Movebank</a>.</p>
+            <p>Wind data from <a href=https://climate.weather.gc.ca/map/index_e.html>Canada's Historical Climate Data service</a>, measured at the <a href="https://climate.weather.gc.ca/climate_data/hourly_data_e.html?climate_id=8501106&amp;timeframe=1&amp;StartYear=1840&amp;EndYear=2026&amp;time=UTC&amp;Year=2015&amp;Month=8&amp;Day=16#">Cartwright A Weather Station</a>.</p>
+            <p>Additional icons sourced from <a href=https://icons.getbootstrap.com/>Boostrap Icons.</a></p>
+        </div>
+    </div>
+</div>
+
+<footer>
+    <div class=footer-container>
+        <span class=credit-author>© 2026 Star Rocha</span>
+        <a class=credit-icon href=https://github.com/starrocha/cis568_project title="GitHub Repository" aria-label="GitHub Repository">
+            <svg xmlns:xmlns=http://www.w3.org/2000/svg width=32 height=32 fill=currentColor class="bi bi-github" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>
+        </a>
+    </div>
+</footer>
+
+
+
