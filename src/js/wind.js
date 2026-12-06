@@ -1,4 +1,15 @@
-import {arc, max, range, scaleBand, scaleLinear, scaleOrdinal, schemeBuPu, select, stack} from "d3";
+import {
+    arc,
+    max,
+    range,
+    scaleBand,
+    scaleLinear,
+    scaleOrdinal,
+    schemeBuPu,
+    select,
+    selectAll,
+    stack
+} from "d3";
 import {Control, DomUtil, DomEvent} from "leaflet/src";
 import {
     calmCategory,
@@ -30,6 +41,7 @@ export const drawWind = (
     binNames,
     calmCount,
     numMeasurements,
+    enableCardinalLabelInteractions = false,
     divName = "wind"
 ) => {
     console.log("Drawing wind rose with D3.js...");
@@ -44,7 +56,7 @@ export const drawWind = (
 
     // calculate widths for inner chart
     const width = 250;
-    const height = 250;
+    const height = 260;
 
     const innerWidth = width - margin.left - margin.right;
     const innerHeight = height - margin.top - margin.bottom;
@@ -128,57 +140,58 @@ export const drawWind = (
         .domain([0, maxCount + calmSize])
         .range([innerRadius, outerRadius]);
 
+    // cardinal scale: map N, S, E, W to numeric angle
+    const cardinalScale = scaleOrdinal()
+        .domain(cardinalNames)
+        .range(cardinalTens);
+
+    const cardinalScaleInverse = scaleOrdinal()
+        .domain(cardinalTens)
+        .range(cardinalNames);
+
     // arc generator: creates arc shapes based on the stacked data
     const arcGenerator = arc()
         .innerRadius(d => radiusScale(d[0] + calmSize))
         .outerRadius(d => radiusScale(d[1] + calmSize))
         .startAngle(d => angleScale(d.data.direction))
         .endAngle(d => angleScale(d.data.direction) + angleScale.bandwidth())
-        .padRadius(innerRadius);
+        .padAngle(0)
+        .padRadius(radiusScale(calmSize));
 
     // create group to hold calm wind
-    const calmCircle = innerChart.append("g")
+    const calmGroup = innerChart.append("g")
         .attr("class", "calm-wind")
 
     // add circle for interactions
-    calmCircle.append("circle")
-        .attr("class", "calm-circle")
+    const calmCircle = calmGroup.append("circle")
+        .attr("class", "calm-circle arc")
         .attr("r", radiusScale(calmSize));
 
-    // handle mouse events and show/hide tooltip
-    calmCircle
-        .on("mouseenter", (e, d) => {
-            tooltip
-                .style("opacity", 1)
-                .style("left", e.pageX + 10 + "px")
-                .style("top", e.pageY + "px")
-                .html(`<p><b>Direction:</b> Calm Wind</p>
-                                    <p><b>Speed:</b> N/A</p>
-                                    <p><b>Frequency:</b> ${((calmCount) / numMeasurements).toFixed(2)}%</p>`
-                );
-        })
-        .on("mouseleave", (e, d) => {
-            tooltip
-                .style("opacity", 0);
-        })
+    // handle mouse event to show tooltip
+    calmCircle.on("mouseenter", (e, d) => {
+        calmCircle.classed("arc-selected", true);
+        arcs.classed("arc-hidden", true);
 
-    // create group to hold each of the angle axis lines
-    const angleAxes = innerChart.append("g")
-        .attr("class", "axes-angle");
+        const frequency = formatFrequency(calmCount, numMeasurements,2);
 
-    // create lines for each axes
-    angleAxes.selectAll(".axis-angle")
-        .data(range(0, 360, angleStep))
-        .join("g")
-        // begin g
-        .attr("class", "axis-angle")
-        .attr("transform", d => `rotate(${d - 90})`) // rotate with 90deg offset
-        .append("line")
-        // begin line
-        .attr("x1", radiusScale(calmSize))
-        .attr("x2", radiusScale(radiusScale.ticks(tickCount).reverse()[0]));
-        // end line, g
+        tooltip
+            .style("opacity", 1)
+            .style("left", e.pageX + 10 + "px")
+            .style("top", e.pageY + "px")
+            .html(formatTooltip("Calm Wind", "N/A", frequency));
 
+    });
+
+    // handle mouse event to hide tooltip
+    calmCircle.on("mouseleave", (e, d) => {
+        calmCircle.classed("arc-selected", false);
+        arcs.classed("arc-hidden", false);
+
+        tooltip
+            .style("opacity", 0);
+    });
+
+    // create group to hold each of the radial axis lines
     const radiusAxes = innerChart.append("g")
         .attr("class", "axes-radius");
 
@@ -191,108 +204,294 @@ export const drawWind = (
         .append("circle")
         // begin circle
         .attr("r", radiusScale);
-        // end circle, g
+    // end circle, g
+
+    // create group to hold each of the angle axis lines
+    const angleAxes = innerChart.append("g")
+        .attr("class", "axes-angle");
+
+    // create lines for each axes
+    const axisLines = angleAxes.selectAll(".axis-angle")
+        .data(range(0, 360, angleStep))
+        .join("g")
+        // begin g
+        .attr("class", "axis-angle")
+        .attr("transform", d => `rotate(${d - 90})`) // rotate with 90deg offset
+        .append("line")
+        // begin line
+        .attr("class", d => `axis-line direction-${d}°`)
+        .attr("x1", radiusScale(calmSize))
+        .attr("x2", radiusScale(radiusScale.ticks(tickCount).reverse()[0]));
+        // end line, g
 
     // create group to hold each of the direction labels
-    const directionLabels = innerChart.append("g")
+    const directionLabelGroup = innerChart.append("g")
         .attr("class", "direction-labels");
 
     // create labels for each direction
-    directionLabels.selectAll("g")
-        .data(tensDegrees)
+    const directionLabels = directionLabelGroup.selectAll("g")
+        .data(stackedWind[0])
         .join("g")
         // begin g
-        .attr("class", "tick-label")
-        .attr("transform", d => `translate(${Math.cos(angleScale(d) - Math.PI / 2) * (outerRadius + labelPadding)}, ${Math.sin(angleScale(d)  - Math.PI / 2) * (outerRadius + labelPadding)})`)
+        .attr("class", d => `tick-label`)
+        .attr("transform", d => `translate(${Math.cos(angleScale(d.data.direction) - Math.PI / 2) * (outerRadius + labelPadding)}, ${Math.sin(angleScale(d.data.direction)  - Math.PI / 2) * (outerRadius + labelPadding) + angleScale.bandwidth() * 10})`)
         .append("text")
         // begin text
-        .text(d => d);
-        // end text, g
+        .attr("class", d => `axis-label direction-${d.data.direction}`)
+        .text(d => d.data.direction);
+        // end text
+        // end g
 
-    // create larger labels for cardinal directions
-    const cardinalScale = scaleOrdinal()
-        .domain(cardinalNames)
-        .range(cardinalTens);
+    // handle mouse event for highlighting relevant items and showing tooltip
+    directionLabels.on("mouseenter", (e, d) => {
+        // select label to highlight
+        const label = select(`.axis-label.${e.target.classList[1]}`)
+        label.classed("tick-selected", true);
 
-    const cardinalLabels = innerChart.append("g")
+        // select line to highlight
+        const line = select(`.axis-line.${e.target.classList[1]}`)
+        line.classed("line-selected", true);
+
+        // hide arcs
+        arcs.classed("arc-hidden", true);
+
+        // select all arcs to highlight
+        const arcSelection = selectAll(`.arc.${e.target.classList[1]}`);
+        arcSelection.classed("arc-selected", true);
+        arcSelection.classed("arc-hidden", false);
+
+        const frequency = formatFrequency(d.data.total, numMeasurements, 2);
+
+        tooltip
+            .style("left", e.pageX + 10 + "px")
+            .style("top", e.pageY + "px")
+            .html(formatTooltip(d.data.direction, "Any", frequency))
+            .style("opacity", 1);
+    });
+
+    // handle mouse event for removing highlights and hiding tooltip
+    directionLabels.on("mouseleave", (e, d) => {
+        directionLabels.classed("tick-selected", false);
+        axisLines.classed("line-selected", false);
+        arcs.classed("arc-selected", false);
+        arcs.classed("arc-hidden", false);
+
+        tooltip
+            .style("opacity", 0);
+    });
+
+    // create group to hold all the cardinal labels
+    const cardinalGroup = innerChart.append("g")
         .attr("class", "cardinal-labels");
 
-    cardinalLabels.selectAll("g")
-        .data(cardinalNames)
+    // create a text element for each of the labels
+    const cardinalLabels = cardinalGroup.selectAll("g")
+        .data([stackedWind[0][0], stackedWind[0][9], stackedWind[0][18], stackedWind[0][27]])
         .join("g")
         // begin g
         .attr("class", "cardinal-label")
-        .attr("transform", d => `translate(${Math.cos(angleScale(cardinalScale(d)) - Math.PI / 2) * (outerRadius + cardinalPadding)}, ${Math.sin(angleScale(cardinalScale(d))  - Math.PI / 2) * (outerRadius + cardinalPadding)})`)
+        .attr("transform", d => `translate(${Math.cos(angleScale(d.data.direction) - Math.PI / 2) * (outerRadius + cardinalPadding)}, ${Math.sin(angleScale(d.data.direction)  - Math.PI / 2) * (outerRadius + cardinalPadding) + angleScale.bandwidth() * 16})`)
         .append("text")
         // begin text
-        .text(d => d);
+        .text(d => cardinalScaleInverse(d.data.direction));
         // end text, g
 
+    if (enableCardinalLabelInteractions) {
+        // handle mouse event for highlighting relevant items and showing tooltip
+        cardinalLabels.on("mouseenter", (e, d) => {
+            // map cardinal direction to numeric label
+            const direction = cardinalScale(e.target.innerHTML);
+
+            // select label to highlight
+            const label = select(`.axis-label.direction-${direction}`)
+            label.classed("tick-selected", true);
+
+            // select line to highlight
+            const line = select(`.axis-line.direction-${direction}`)
+            line.classed("line-selected", true);
+
+            // hide arcs
+            arcs.classed("arc-hidden", true);
+
+            // select all arcs to highlight
+            const arcSelection = selectAll(`.arc.direction-${direction}`);
+            arcSelection.classed("arc-selected", true);
+            arcSelection.classed("arc-hidden", false);
+
+            const frequency = formatFrequency(d.data.total, numMeasurements, 2);
+
+            tooltip
+                .style("left", e.pageX + 10 + "px")
+                .style("top", e.pageY + "px")
+                .html(formatTooltip(d.data.direction, "Any", frequency))
+                .style("opacity", 1);
+        });
+
+        // handle mouse event for removing highlights and hiding tooltip
+        cardinalLabels.on("mouseleave", (e, d) => {
+            directionLabels.classed("tick-selected", false);
+            axisLines.classed("line-selected", false);
+            arcs.classed("arc-selected", false);
+            arcs.classed("arc-hidden", false);
+
+            tooltip
+                .style("opacity", 0);
+        });
+    }
+
     // create group to hold each ring
-    const rings = innerChart.append("g")
+    const ringGroup = innerChart.append("g")
         .attr("class", "rings");
 
-    // create a ring for each speed bin, then create arc paths for each item
-    rings.selectAll(".ring")
+    // create a ring for each speed bin
+    const rings = ringGroup.selectAll(".ring")
         .data(stackedWind)
         .join(
             enter => enter.append("g")
-                .attr("class", d => `ring ${d.key.replace(" ", "-")}`)
+                .attr("class", d => `ring ${d.key}`)
                 .attr("fill", d => colorScale(d.key)) // apply bin color
-                .selectAll("path")
-                // begin path
-                .data(d => d) // bind to the current datum
-                .join("path")
-                // begin join
-                .attr("class", "arc")
-                .attr("d", arcGenerator) // call arc generator to create path data
-                .attr("transform", `rotate(${angleOffset})`)
-                // handle mouse events and show/hide tooltip
-                .on("mouseenter", (e, d) => {
-                    tooltip
-                        .style("left", e.pageX + 10 + "px")
-                        .style("top", e.pageY + "px")
-                        .html(`<p><b>Direction:</b> ${d.data.direction}</p>
-                                    <p><b>Speed:</b> ${d.key}</p>
-                                    <p><b>Frequency:</b> ${((d[1] - d[0]) / numMeasurements).toFixed(2)}%</p>`
-                        )
-                        .style("opacity", 1);
-                })
-                .on("mouseleave", (e, d) => {
-                    tooltip
-                        .style("opacity", 0);
-                })
-                // end join
-                // end path
         );
+
+    // then create arc paths for each item
+    const arcs = rings.selectAll("path")
+        .data(d => d) // bind to the current datum
+        .join("path")
+        // begin path
+        .attr("class", d => `arc direction-${d.data.direction} key-${d.key}`)
+        .attr("d", arcGenerator) // call arc generator to create path data
+        .attr("transform", `rotate(${angleOffset})`);
+        // end path
+
+    // handle mouse event to show tooltip
+    arcs.on("mouseenter", (e, d) => {
+        // calculate arc length
+        const arcLength = d[1] - d[0];
+
+        // first check to make sure we have a valid arc length
+        if (arcLength > 0) {
+            // hide the rest of the arcs
+            arcs.classed("arc-hidden", true);
+
+            // select arc to highlight
+            const arcSelection = select(`.arc.${e.target.classList[1]}.${e.target.classList[2]}`);
+            arcSelection.classed("arc-selected", true);
+            arcSelection.classed("arc-hidden", false);
+
+            const frequency = formatFrequency(arcLength, numMeasurements, 2);
+
+            tooltip
+                .style("left", e.pageX + 10 + "px")
+                .style("top", e.pageY + "px")
+                .html(formatTooltip(d.data.direction, d.key, frequency))
+                .style("opacity", 1);
+        }
+    });
+
+    // handle mouse event to hide tooltip
+    arcs.on("mouseleave", (e, d) => {
+        arcs.classed("arc-selected", false);
+        arcs.classed("arc-hidden", false);
+
+        tooltip
+            .style("opacity", 0);
+    });
 
     // create legend
     const legend = svg.append("g")
         .attr("class", "legend")
-        .attr("transform", `translate(${0}, ${innerHeight + margin.bottom * 1.15})`)
+        .attr("transform", `translate(${0}, ${innerHeight + margin.bottom * 1.15})`);
 
     // add each legend item
-    legend.selectAll(".legend-item")
+    const legendItems = legend.selectAll(".legend-item")
         .data(allCategories)
         .join("g")
-        // begin g
-        .attr("class", "legend-item")
-        .attr("transform", (d, i) => `translate(${(i) * (innerWidth / allCategories.length * 1.45)}, 0)`)
-        .append("rect")
-        // begin rect
+        .attr("class", d => `legend-item key-${d.replace(" ", "-")}`)
+        .attr("transform", (d, i) => `translate(${(i) * (innerWidth / allCategories.length * 1.45)}, 0)`);
+
+    const legendRects = legendItems.append("rect")
         .attr("class", "legend-rect")
         .attr("width", 10)
         .attr("height", 10)
-        .attr("fill", colorScale)
-        // end rect, g
+        .attr("fill", colorScale);
 
-    legend.selectAll(".legend-item")
-        .append("text")
-        // begin text
+    // handle mouse event to show tooltip
+    legendRects.on("mouseenter", (e, d) => {
+        // hold count in variable
+        let count = 0;
+        let direction = "Any"
+
+        // for calm wind, use the calm count, otherwise calculate the count
+        if (d === calmCategory) {
+            count = calmCount;
+            direction = "N/A";
+        } else {
+            // calculate index
+            const index = binNames.indexOf(d);
+
+            // calculate total wind in this bin
+            stackedWind[index].forEach( record => {
+                // ignore non-numeric entries created by empty stacks
+                if (!Number.isNaN(record[1])) {
+                    count = count + (record[1] - record[0]);
+                }
+            });
+        }
+
+        arcs.classed("arc-hidden", true);
+
+        if (d === calmCategory) {
+            calmCircle.classed("arc-selected", true);
+        } else {
+            // select arcs in this bin
+            const arcSelection = selectAll(`.arc.key-${d.split(" ")[0]}`);
+            arcSelection.classed("arc-selected", true);
+            arcSelection.classed("arc-hidden", false);
+        }
+
+        const frequency = formatFrequency(count, numMeasurements, 2);
+
+        tooltip
+            .style("left", e.pageX + 10 + "px")
+            .style("top", e.pageY + "px")
+            .html(formatTooltip(direction, d, frequency))
+            .style("opacity", 1);
+    });
+
+    // handle mouse event to hide tooltip
+    legendRects.on("mouseleave", (e, d) => {
+        arcs.classed("arc-selected", false);
+        arcs.classed("arc-hidden", false);
+
+        calmCircle.classed("arc-selected", true);
+
+        tooltip
+            .style("opacity", 0);
+    });
+
+    const legendLabels = legendItems.append("text")
         .attr("class", "legend-text")
         .attr("transform", `translate(${12}, ${7})`)
-        .text(d => d)
-        // end text
+        .text(d => d);
 
     return svg;
+}
+
+const formatFrequency = (count, measurements, digits) => {
+    // calculate frequency
+    const frequency = (count / measurements);
+    // trim to desired digits
+    const fixedDigits = frequency.toFixed(digits);
+    // add on the percent symbol
+    const formattedFrequency = fixedDigits + "%";
+
+    return formattedFrequency;
+}
+
+const formatTooltip = (direction, speed, frequency) => {
+    const content = `
+        <span><b>Direction:</b> ${direction}</span><br/>
+        <span><b>Speed:</b> ${speed}</span><br/>
+        <span><b>Frequency:</b> ${frequency}</span>`;
+
+    return content;
 }

@@ -155,8 +155,17 @@ export const computeCounts = (windSpeeds) => {
                     windCounts[currentDirection]["total"] += 1;
                 }
             }
-        })
+        });
     });
+
+    // remove empty counts to prevent stacking issues
+    windCounts.forEach(direction => {
+        Object.keys(direction).forEach(key => {
+            if (direction[key] === 0) {
+                delete direction[key];
+            }
+        })
+    })
 
     console.log(windCounts);
     console.log("Calm wind:", calmCounts);
