@@ -62,6 +62,7 @@ a {
 
 .wind-container {
     position: relative;
+    max-width: 100%;
     flex: 0 0 100%;
     margin-bottom: 1em;
 }
@@ -72,8 +73,13 @@ a {
 }
 
 #wind-rose {
-    height: 800px;
+    height: auto;
     text-align: center;
+}
+
+#wind-rose svg {
+    max-width: 100%;
+    height: auto;
 }
 
 .item-border {
