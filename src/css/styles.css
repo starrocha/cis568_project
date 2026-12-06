@@ -73,7 +73,7 @@ a {
 }
 
 #wind-rose {
-    height: auto;
+    height: 800px;
     text-align: center;
 }
 
@@ -92,6 +92,17 @@ a {
     margin-left: auto;
     margin-right: auto;
     margin-bottom: 4em;
+}
+
+/* height fiex for small screens */
+@media (max-width: 800px) {
+    #wind-rose {
+        height: auto;
+    }
+
+    #map {
+        height: 400px;
+    }
 }
 
 /* text layout: medium and up screens */
